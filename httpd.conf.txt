@@ -1,0 +1,2420 @@
+
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#
+#   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#   DO NOT EDIT. AUTOMATICALLY GENERATED.  USE INCLUDE FILES IF YOU NEED TO MAKE A CHANGE
+#   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#
+#   Direct modifications to the Apache configuration file WILL be lost upon subsequent
+#   regeneration of this configuration file, or an Apache update.
+#
+#   To have your modifications retained, you should create/edit administrator-specific
+#   include files:
+#
+#       /etc/apache2/conf.d/includes/pre_main_global.conf
+#       /etc/apache2/conf.d/includes/pre_virtualhost_global.conf
+#       /etc/apache2/conf.d/includes/post_virtualhost_global.conf
+#
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+
+##################################################
+##################################################
+#
+# cPanel & WHM controlled Apache configuration
+#
+##################################################
+##################################################
+
+Include "/etc/apache2/conf.modules.d/*.conf"
+
+# Administrator locations for safely altering httpd.conf
+Include "/etc/apache2/conf.d/includes/pre_main_global.conf"
+
+# Major Version Specific
+Include "/etc/apache2/conf.d/includes/pre_main_2.conf"
+
+# These are hard-coded values that are required by cPanel & WHM
+PidFile /run/apache2/httpd.pid
+User nobody
+Group nobody
+ExtendedStatus On
+LogLevel warn
+SymlinkProtect Off
+SymlinkProtectRoot /var/www/html
+
+# You can change this by using WHM, and navigating to the 'Basic WebHost Manager® Setup' -> 'Contact Information' interface.
+ServerAdmin root@server.rajinfosys.net
+
+# You can change this by using WHM, and navigating to the 'Networking Setup' => 'Change Hostname' interface.
+ServerName server.rajinfosys.net
+
+# You can change this by using WHM, and navigating to the 'Apache Configuration' -> 'Global Configuration' interface.
+TraceEnable Off
+ServerSignature Off
+ServerTokens ProductOnly
+FileETag None
+
+<Directory "/">
+    
+      AllowOverride All
+    
+    Options Indexes ExecCGI FollowSymLinks IncludesNOEXEC
+</Directory>
+
+StartServers 5
+<IfModule prefork.c>
+    MinSpareServers 5
+    MaxSpareServers 10
+</IfModule>
+
+ServerLimit 2000
+MaxRequestWorkers 250
+MaxConnectionsPerChild 30000
+KeepAlive On
+KeepAliveTimeout 5
+MaxKeepAliveRequests 150
+Timeout 300
+
+
+<IfModule rewrite_module>
+# Global DCV Exclude - Rewrites
+RewriteEngine on
+RewriteCond %{REQUEST_URI} ^/\.well-known/cpanel-dcv/[0-9a-zA-Z_-]+$ [OR]
+RewriteCond %{REQUEST_URI} ^/\.well-known/pki-validation/(?:\ Ballot169)? [OR]
+RewriteCond %{REQUEST_URI} ^/\.well-known/pki-validation/[A-F0-9]{32}\.txt(?:\ Sectigo\ DCV)?$ [OR]
+RewriteCond %{REQUEST_URI} ^/\.well-known/acme-challenge/[0-9a-zA-Z_-]+$ 
+
+# Exclude proxy subdomains as we need rewrites to capture the DCV requests
+RewriteCond %{HTTP_HOST} !^(?:autoconfig|autodiscover|cpanel|cpcalendars|cpcontacts|webdisk|webmail|whm)\.
+RewriteRule ^ - [END]
+</IfModule>
+
+<LocationMatch "(^/\.well-known/cpanel-dcv/[0-9a-zA-Z_-]+$|^/\.well-known/pki-validation/(?: Ballot169)?|^/\.well-known/pki-validation/[A-F0-9]{32}\.txt(?: Sectigo DCV)?$|^/\.well-known/acme-challenge/[0-9a-zA-Z_-]+$)">
+# Global DCV Exclude - Location
+Satisfy Any
+Order Allow,Deny
+Allow from all
+</LocationMatch>
+
+
+
+# You can change this by using WHM, and navigating to the 'Apache Configuration' -> 'DirectoryIndex Priority' interface.
+<IfModule dir_module>
+    DirectoryIndex index.php index.php7 index.php5 index.perl index.pl index.plx index.ppl index.cgi index.jsp index.jp index.phtml index.shtml index.xhtml index.html index.htm index.js
+</IfModule>
+
+# You can change this by using WHM, and navigating to the 'Apache Configuration' -> 'Memory Usage Restrictions' interface.
+
+# This setting is required by cPanel & WHM in order to provide access to a default webpage when none exists
+<Directory "/var/www/html">
+    Options All
+    AllowOverride None
+    Require all granted
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+</Directory>
+
+# Required cPanel security policy: Disallow remote access to .htaccess, .htpasswd, .user.ini, and php.ini files
+<FilesMatch "^(\.ht(access|passwds?)|\.user\.ini|php\.ini)$">
+    Require all denied
+</FilesMatch>
+
+# PHP error_log protection
+<Files ~ "^error_log$">
+   <RequireAll>
+       Require all denied
+   </RequireAll>
+</Files>
+
+<IfModule alias_module>
+    ScriptAliasMatch ^/?controlpanel/?$ /usr/local/cpanel/cgi-sys/redirect.cgi
+    ScriptAliasMatch ^/?cpanel/?$ /usr/local/cpanel/cgi-sys/redirect.cgi
+    ScriptAliasMatch ^/?kpanel/?$ /usr/local/cpanel/cgi-sys/redirect.cgi
+    ScriptAliasMatch ^/?securecontrolpanel/?$ /usr/local/cpanel/cgi-sys/sredirect.cgi
+    ScriptAliasMatch ^/?securecpanel/?$ /usr/local/cpanel/cgi-sys/sredirect.cgi
+    ScriptAliasMatch ^/?securewhm/?$ /usr/local/cpanel/cgi-sys/swhmredirect.cgi
+    ScriptAliasMatch ^/?webmail$ /usr/local/cpanel/cgi-sys/wredirect.cgi
+    ScriptAliasMatch ^/?webmail/ /usr/local/cpanel/cgi-sys/wredirect.cgi
+    ScriptAliasMatch ^/?whm/?$ /usr/local/cpanel/cgi-sys/whmredirect.cgi
+
+    Alias /bandwidth /usr/local/bandmin/htdocs/
+    Alias /img-sys /usr/local/cpanel/img-sys/
+    Alias /java-sys /usr/local/cpanel/java-sys/
+    Alias /mailman/archives /usr/local/cpanel/3rdparty/mailman/archives/public/
+    Alias /pipermail /usr/local/cpanel/3rdparty/mailman/archives/public/
+    Alias /sys_cpanel /usr/local/cpanel/sys_cpanel/
+
+    ScriptAlias /cgi-sys /usr/local/cpanel/cgi-sys/
+    ScriptAlias /mailman /usr/local/cpanel/3rdparty/mailman/cgi-bin/
+    
+</IfModule>
+
+# This can be configured in the cPanel 'Leech Protection' interface.
+<IfModule rewrite_module>
+    RewriteEngine on
+    RewriteMap LeechProtect prg:/usr/local/cpanel/bin/leechprotect
+    Mutex file:/run/apache2 rewrite-map
+</IfModule>
+
+<IfModule mime_module>
+    TypesConfig conf/mime.types
+
+    AddType application/x-compress .Z
+    AddType application/x-gzip .gz .tgz
+    AddType text/html .shtml
+    AddType application/x-tar .tgz
+    AddType text/vnd.wap.wml .wml
+    AddType image/vnd.wap.wbmp .wbmp
+    AddType text/vnd.wap.wmlscript .wmls
+    AddType application/vnd.wap.wmlc .wmlc
+    AddType application/vnd.wap.wmlscriptc .wmlsc
+
+    # These extensions are used to redirect incoming requests to WHM
+    AddHandler cgi-script .cgi .pl .plx .ppl .perl
+
+    # This is used for custom error documents
+    AddHandler server-parsed .shtml
+</IfModule>
+
+# You can change this by using WHM, and updating the 'Tweak Settings' -> 'System' -> 'Allow server-info' option.
+<IfModule status_module>
+    # This is used by the WHM 'Apache Status' application
+    <Location /whm-server-status>
+        SetHandler server-status
+        Order deny,allow
+        Deny from all
+        Allow from 127.0.0.1 ::1
+        <IfModule security2_module>
+            SecRuleEngine Off
+        </IfModule>
+        <IfModule security3_module>
+           modsecurity_rules 'SecRuleEngine Off'
+        </IfModule>
+    </Location>
+
+</IfModule>
+
+# Required cPanel security policy: disable userdir when mod_ruid2 or mpm_itk or mod_passenger are loaded
+<IfModule userdir_module>
+    UserDir public_html
+
+    <IfModule ruid2_module>
+        UserDir disabled
+    </IfModule>
+    <IfModule mpm_itk.c>
+        UserDir disabled
+    </IfModule>
+    <IfModule mod_passenger.c>
+        UserDir disabled
+    </IfModule>
+</IfModule>
+
+
+<IfModule mod_log_config.c>
+    LogFormat "%v:%{local}p %h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combinedvhost
+    <IfModule logio_module>
+        LogFormat "%v %{%s}t %I .\n%v %{%s}t %O ." bytesvhost
+    </IfModule>
+    LogFormat "%v:%{local}p %h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined
+    LogFormat "%v:%{local}p %h %l %u %t \"%r\" %>s %b" common
+    LogFormat "%{Referer}i -> %U" referer
+    LogFormat "%{User-agent}i" agent
+    <IfModule logio_module>
+        CustomLog "|/usr/local/cpanel/bin/splitlogs --dir=/etc/apache2/logs/domlogs --main=server.rajinfosys.net --suffix=-bytes_log" bytesvhost env=!isproxyrequest
+    </IfModule>
+    CustomLog "|/usr/local/cpanel/bin/splitlogs --dir=/etc/apache2/logs/domlogs --main=server.rajinfosys.net --mainout=/etc/apache2/logs/access_log" combined env=!isproxyrequest
+</IfModule>
+
+
+# The Listen port can be updated using 'Tweak Settings' -> 'System',
+# However, if you have any Apache Reserved IPs, then this Tweak setting will
+# be ignored. Instead, each IP on your system (excluding Apache Reserved IPs)
+# will be listed here.
+Listen 0.0.0.0:80
+Listen [::]:80
+
+<IfModule ssl_module>
+    # cipher and protocol directives can be set in WHM under 'Apache Configuration' -> 'Global Configuration'
+    SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256
+    SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1
+    SSLPassPhraseDialog  builtin
+
+    <IfModule socache_shmcb_module>
+        SSLUseStapling On
+        SSLStaplingCache shmcb:/run/apache2/stapling_cache_shmcb(256000)
+
+        # Prevent browsers from failing if an OCSP server is temporarily broken.
+        SSLStaplingReturnResponderErrors off
+        SSLStaplingErrorCacheTimeout 60
+        SSLStaplingFakeTryLater off
+        SSLStaplingResponderTimeout 3
+        SSLSessionCache shmcb:/run/apache2/ssl_gcache_data_shmcb(1024000)
+    </IfModule>
+    <IfModule !socache_shmcb_module>
+        SSLSessionCache dbm:/run/apache2/ssl_gcache_data_dbm
+    </IfModule>
+
+    SSLSessionCacheTimeout  300
+    Mutex                   file:/run/apache2 ssl-cache
+    SSLRandomSeed startup builtin
+    SSLRandomSeed connect builtin
+
+    # The Listen port can be updated using 'Tweak Settings' -> 'System',
+    # However, if you have any Apache Reserved IPs, then this Tweak setting will
+    # be ignored. Instead, each IP on your system (excluding Apache Reserved IPs)
+    # will be listed here.
+    Listen 0.0.0.0:443
+    Listen [::]:443
+
+    AddType application/x-x509-ca-cert .crt
+    AddType application/x-pkcs7-crl .crl
+</IfModule>
+
+Include "/etc/apache2/conf.d/*.conf"
+
+Include "/etc/apache2/conf.d/includes/account_suspensions.conf"
+Include "/etc/apache2/conf.d/includes/errordocument.conf"
+
+# Administrator locations for safely globally altering all virtualhost configurations
+Include "/etc/apache2/conf.d/includes/pre_virtualhost_global.conf"
+
+# Major Version Specific
+Include "/etc/apache2/conf.d/includes/pre_virtualhost_2.conf"
+
+ProxyPass /___proxy_subdomain_ws_cpanel  ws://127.0.0.1:2082 max=1 retry=0
+ProxyPass /___proxy_subdomain_ws_whm     ws://127.0.0.1:2086 max=1 retry=0
+ProxyPass /___proxy_subdomain_ws_webmail ws://127.0.0.1:2095 max=1 retry=0
+
+
+
+##################################################
+##################################################
+#
+# Define default vhosts for shared IPs
+#
+##################################################
+##################################################
+
+<VirtualHost 127.0.0.1:80>
+    ServerName server.rajinfosys.net
+    DocumentRoot /var/www/html
+    ServerAdmin root@server.rajinfosys.net
+    # Global DCV Rewrite Exclude
+    <IfModule rewrite_module>
+    RewriteOptions Inherit
+    </IfModule>
+
+
+    <Directory "/var/www/html">
+      AllowOverride All
+    </Directory>
+
+
+    <IfModule suphp_module>
+        suPHP_UserGroup nobody nobody
+    </IfModule>
+
+</VirtualHost>
+
+
+##################################################
+##################################################
+#
+# Define default vhosts for unbound IPs
+#
+##################################################
+##################################################
+
+<VirtualHost *>
+    ServerName server.rajinfosys.net
+    DocumentRoot /var/www/html
+    ServerAdmin root@server.rajinfosys.net
+    # Global DCV Rewrite Exclude
+    <IfModule rewrite_module>
+    RewriteOptions Inherit
+    </IfModule>
+
+
+    <Directory "/var/www/html">
+      AllowOverride All
+    </Directory>
+
+
+    <IfModule suphp_module>
+        suPHP_UserGroup nobody nobody
+    </IfModule>
+
+</VirtualHost>
+
+##################################################
+##################################################
+#
+# Define the virtual host configurtion for user domains
+#
+##################################################
+##################################################
+
+<VirtualHost 162.214.163.164:443>
+    ServerName ai.fmbjms.in
+    ServerAlias www.ai.fmbjms.in
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/ai.fmbjms.in/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/ai.fmbjms.in/privkey.pem
+    SSLCertificateChainFile /etc/letsencrypt/live/ai.fmbjms.in/chain.pem
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+    SSLProxyEngine On
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader set X-Forwarded-For %{REMOTE_ADDR}s
+
+    ProxyPass        /  http://127.0.0.1:5678/  connectiontimeout=5 timeout=3600
+    ProxyPassReverse /  http://127.0.0.1:5678/
+
+    <Proxy *>
+      Require all granted
+    </Proxy>
+</VirtualHost>
+
+# END: HTTP vhosts list
+
+# BEGIN: HTTPS vhosts list
+
+<VirtualHost 162.214.163.164:443>
+  ServerName gtpoindia.com
+  ServerAlias mail.gtpoindia.com www.gtpoindia.com
+  DocumentRoot /home/gtpo52897india/public_html
+  ServerAdmin webmaster@gtpoindia.com
+  UseCanonicalName Off
+
+  ## User gtpo52897india # Needed for Cpanel::ApacheConf
+  <IfModule userdir_module>
+    <IfModule !mpm_itk.c>
+      <IfModule !ruid2_module>
+        <IfModule !mod_passenger.c>
+          UserDir enabled gtpo52897india
+        </IfModule>
+      </IfModule>
+    </IfModule>
+  </IfModule>
+
+  # Enable backwards compatible Server Side Include expression parser for Apache versions >= 2.4.
+  # To selectively use the newer Apache 2.4 expression parser, disable SSILegacyExprParser in
+  # the user's .htaccess file.  For more information, please read:
+  #    http://httpd.apache.org/docs/2.4/mod/mod_include.html#ssilegacyexprparser
+  <IfModule mod_include.c>
+    <Directory "/home/gtpo52897india/public_html">
+      SSILegacyExprParser On
+    </Directory>
+  </IfModule>
+
+  
+  <Proxymatch ^https?://127\.0\.0\.1:(2082|2083|2077|2078|2079|2080|2086|2087|2095|2096)/>
+       <IfModule security2_module>
+          SecRuleEngine Off
+       </IfModule>
+       <IfModule security3_module>
+          modsecurity_rules 'SecRuleEngine Off'
+       </IfModule>
+  </Proxymatch>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup gtpo52897india gtpo52897india
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup gtpo52897india gtpo52897india
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid gtpo52897india gtpo52897india
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID gtpo52897india gtpo52897india
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser gtpo52897india
+    PassengerGroup gtpo52897india
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/gtpo52897india/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/gtpoindia.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/gtpo52897india/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/4b66fe8ae9f08845aefe1a0e76b4970365378eb6.sock|fcgi://gtpoindia.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/gtpo52897india/gtpoindia.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup aiwpl aiwpl
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup aiwpl aiwpl
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid aiwpl aiwpl
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID aiwpl aiwpl
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser aiwpl
+    PassengerGroup aiwpl
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/aiwpl/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/aiwpl.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/aiwpl/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/eabcb3c55540908c247bca51ee11231495e195fb.sock|fcgi://aiwpl.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/aiwpl/aiwpl.com/*.conf"
+
+</VirtualHost>
+
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup apeer1890 apeer1890
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup apeer1890 apeer1890
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid apeer1890 apeer1890
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID apeer1890 apeer1890
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser apeer1890
+    PassengerGroup apeer1890
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/apeer1890/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/apeerbhoy.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/apeer1890/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/40825c1a0e156192ab9a82e4b18dc456c4468e81.sock|fcgi://apeerbhoy.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/apeer1890/apeerbhoy.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup atozlife atozlife
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup atozlife atozlife
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid atozlife atozlife
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID atozlife atozlife
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser atozlife
+    PassengerGroup atozlife
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/atozlife/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/atozlifestyle.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/atozlife/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/778756be4c3f522bfb18390249dc2f9ea128f42c.sock|fcgi://atozlifestyle.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/atozlife/atozlifestyle.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup avaanti69210 avaanti69210
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup avaanti69210 avaanti69210
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid avaanti69210 avaanti69210
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID avaanti69210 avaanti69210
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser avaanti69210
+    PassengerGroup avaanti69210
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/avaanti69210/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/avaanti.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/avaanti69210/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/5428da4aacd0512b1b74d851ac0540a17f0c31b7.sock|fcgi://avaanti.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/avaanti69210/avaanti.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup ccsisarfraz786 ccsisarfraz786
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup ccsisarfraz786 ccsisarfraz786
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid ccsisarfraz786 ccsisarfraz786
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID ccsisarfraz786 ccsisarfraz786
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser ccsisarfraz786
+    PassengerGroup ccsisarfraz786
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/ccsisarfraz786/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/ccsi.org.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/ccsisarfraz786/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/05bb93e34e6c6750519641ac47180536cd5f01c7.sock|fcgi://ccsi.org.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/ccsisarfraz786/ccsi.org.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup chssoftware1 chssoftware1
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup chssoftware1 chssoftware1
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid chssoftware1 chssoftware1
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID chssoftware1 chssoftware1
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser chssoftware1
+    PassengerGroup chssoftware1
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/chssoftware1/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/chssoftware.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/chssoftware1/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/1997a10a68f10b55d508650f2e7b781761d2ed43.sock|fcgi://chssoftware.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/chssoftware1/chssoftware.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup creativecactus creativecactus
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup creativecactus creativecactus
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid creativecactus creativecactus
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID creativecactus creativecactus
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser creativecactus
+    PassengerGroup creativecactus
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/creativecactus/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/snappycactus.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/creativecactus/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/5c39533c7fe1af66e244b07ab573db486e68d3e3.sock|fcgi://snappycactus.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/creativecactus/snappycactus.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup dewvaywnvx dewvaywnvx
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup dewvaywnvx dewvaywnvx
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid dewvaywnvx dewvaywnvx
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID dewvaywnvx dewvaywnvx
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser dewvaywnvx
+    PassengerGroup dewvaywnvx
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/dewvaywnvx/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/speedrns.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/dewvaywnvx/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/2545d5bdbeebb55f98231c4a73a70337d0925ac1.sock|fcgi://speedrns.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/dewvaywnvx/speedrns.com/*.conf"
+
+</VirtualHost>
+
+<VirtualHost 162.214.163.164:443>
+  ServerName fmbjms.in
+  ServerAlias mail.fmbjms.in www.fmbjms.in
+  DocumentRoot /home/fmbjms110/public_html
+  ServerAdmin webmaster@fmbjms.in
+  UseCanonicalName Off
+
+  ## User fmbjms110 # Needed for Cpanel::ApacheConf
+  <IfModule userdir_module>
+    <IfModule !mpm_itk.c>
+      <IfModule !ruid2_module>
+        <IfModule !mod_passenger.c>
+          UserDir enabled fmbjms110
+        </IfModule>
+      </IfModule>
+    </IfModule>
+  </IfModule>
+
+  # Enable backwards compatible Server Side Include expression parser for Apache versions >= 2.4.
+  # To selectively use the newer Apache 2.4 expression parser, disable SSILegacyExprParser in
+  # the user's .htaccess file.  For more information, please read:
+  #    http://httpd.apache.org/docs/2.4/mod/mod_include.html#ssilegacyexprparser
+  <IfModule mod_include.c>
+    <Directory "/home/fmbjms110/public_html">
+      SSILegacyExprParser On
+    </Directory>
+  </IfModule>
+
+  
+  <Proxymatch ^https?://127\.0\.0\.1:(2082|2083|2077|2078|2079|2080|2086|2087|2095|2096)/>
+       <IfModule security2_module>
+          SecRuleEngine Off
+       </IfModule>
+       <IfModule security3_module>
+          modsecurity_rules 'SecRuleEngine Off'
+       </IfModule>
+  </Proxymatch>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup fmbjms110 fmbjms110
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup fmbjms110 fmbjms110
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid fmbjms110 fmbjms110
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID fmbjms110 fmbjms110
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser fmbjms110
+    PassengerGroup fmbjms110
+  </IfModule>
+
+  <IfModule mod_security2.c>
+    SecRuleEngine Off
+  </IfModule>
+  <IfModule security3_module>
+    modsecurity_rules 'SecRuleEngine Off'
+  </IfModule>
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/fmbjms110/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/fmbjms.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/fmbjms110/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/52d571a7c7036c1461f7594717adb2e8d961f191.sock|fcgi://fmbjms.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/fmbjms110/fmbjms.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup fwmlpscarbide fwmlpscarbide
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup fwmlpscarbide fwmlpscarbide
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid fwmlpscarbide fwmlpscarbide
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID fwmlpscarbide fwmlpscarbide
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser fwmlpscarbide
+    PassengerGroup fwmlpscarbide
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/fwmlpscarbide/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/metalcarbide.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/fwmlpscarbide/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/487afba2fc3a5a7fdd71ce473375173b76f41b21.sock|fcgi://metalcarbide.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/fwmlpscarbide/metalcarbide.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup grevek grevek
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup grevek grevek
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid grevek grevek
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID grevek grevek
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser grevek
+    PassengerGroup grevek
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/grevek/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/grevek.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/grevek/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/b469ab9fd57a51fc248b4c82e5c7130a26e6759c.sock|fcgi://grevek.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/grevek/grevek.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup hrcomp786 hrcomp786
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup hrcomp786 hrcomp786
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid hrcomp786 hrcomp786
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID hrcomp786 hrcomp786
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser hrcomp786
+    PassengerGroup hrcomp786
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/hrcomp786/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/hr-computers.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/hrcomp786/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/8af9a9729bd1084c46596eeacf00450de9bbf8b3.sock|fcgi://hr-computers.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/hrcomp786/hr-computers.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup izmuaynliy izmuaynliy
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup izmuaynliy izmuaynliy
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid izmuaynliy izmuaynliy
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID izmuaynliy izmuaynliy
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser izmuaynliy
+    PassengerGroup izmuaynliy
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/izmuaynliy/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/rajinfosys.net/combined
+
+    SSLUseStapling off
+    <Directory "/home/izmuaynliy/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/a0222ce2f258db9a76c3b26c6510f3b6ed2be27e.sock|fcgi://rajinfosys.net
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/izmuaynliy/rajinfosys.net/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup lightarchitechs lightarchitechs
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup lightarchitechs lightarchitechs
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid lightarchitechs lightarchitechs
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID lightarchitechs lightarchitechs
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser lightarchitechs
+    PassengerGroup lightarchitechs
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/lightarchitechs/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/lighttecture.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/lightarchitechs/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/0bf3de6db4c8ba6596ea146cb881a3636ed3e9f6.sock|fcgi://lighttecture.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/lightarchitechs/lighttecture.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup manojtranslift manojtranslift
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup manojtranslift manojtranslift
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid manojtranslift manojtranslift
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID manojtranslift manojtranslift
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser manojtranslift
+    PassengerGroup manojtranslift
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/manojtranslift/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/manojtranslift.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/manojtranslift/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/60fb754ce97092a43bd1a5487ebe6559c7780baa.sock|fcgi://manojtranslift.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/manojtranslift/manojtranslift.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup mekpow29658 mekpow29658
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup mekpow29658 mekpow29658
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid mekpow29658 mekpow29658
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID mekpow29658 mekpow29658
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser mekpow29658
+    PassengerGroup mekpow29658
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/mekpow29658/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/mekpowertechnology.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/mekpow29658/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/086a9b1c81de8febc87c5edca9efe1758f1d4eef.sock|fcgi://mekpowertechnology.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/mekpow29658/mekpowertechnology.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup metalcarb786 metalcarb786
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup metalcarb786 metalcarb786
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid metalcarb786 metalcarb786
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID metalcarb786 metalcarb786
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser metalcarb786
+    PassengerGroup metalcarb786
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/metalcarb786/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/metalcarbide.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/metalcarb786/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/e6e74c142a5e315f122c1a2a85b4e863c9673419.sock|fcgi://metalcarbide.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/metalcarb786/metalcarbide.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup mmrajtechno7689 mmrajtechno7689
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup mmrajtechno7689 mmrajtechno7689
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid mmrajtechno7689 mmrajtechno7689
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID mmrajtechno7689 mmrajtechno7689
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser mmrajtechno7689
+    PassengerGroup mmrajtechno7689
+  </IfModule>
+
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/mmtechnoplast.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/mmrajtechno7689/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/d3406a60756a8730a51f2876f6b52132013db054.sock|fcgi://mmtechnoplast.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/mmrajtechno7689/mmtechnoplast.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup nicespoltaky nicespoltaky
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup nicespoltaky nicespoltaky
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid nicespoltaky nicespoltaky
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID nicespoltaky nicespoltaky
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser nicespoltaky
+    PassengerGroup nicespoltaky
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/nicespoltaky/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/ashwiniipl.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/nicespoltaky/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/7670a90fd803f6fafc97fbf9118958aab9b7a680.sock|fcgi://ashwiniipl.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/nicespoltaky/ashwiniipl.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup noorglass786 noorglass786
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup noorglass786 noorglass786
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid noorglass786 noorglass786
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID noorglass786 noorglass786
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser noorglass786
+    PassengerGroup noorglass786
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/noorglass786/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/noorglasstraders.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/noorglass786/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/6b846d93ea4a4a3e384152a2261bdef9f850256a.sock|fcgi://noorglasstraders.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/noorglass786/noorglasstraders.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup omanvetllc5296 omanvetllc5296
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup omanvetllc5296 omanvetllc5296
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid omanvetllc5296 omanvetllc5296
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID omanvetllc5296 omanvetllc5296
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser omanvetllc5296
+    PassengerGroup omanvetllc5296
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/omanvetllc5296/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/vetoman.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/omanvetllc5296/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/13ec718fa6f640db87e09e40558b1ddad127e573.sock|fcgi://vetoman.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/omanvetllc5296/vetoman.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup plastip7 plastip7
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup plastip7 plastip7
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid plastip7 plastip7
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID plastip7 plastip7
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser plastip7
+    PassengerGroup plastip7
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/plastip7/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/plasticmachineryindia.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/plastip7/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/8cf10a32ca08ce0de03acc448ba28bd768eabd56.sock|fcgi://plasticmachineryindia.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/plastip7/plasticmachineryindia.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup royalnet5253 royalnet5253
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup royalnet5253 royalnet5253
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid royalnet5253 royalnet5253
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID royalnet5253 royalnet5253
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser royalnet5253
+    PassengerGroup royalnet5253
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/royalnet5253/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/royalnettingsolutions.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/royalnet5253/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/7f69741b9e678db5cbd0da8c3a51ce74f504230f.sock|fcgi://royalnettingsolutions.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/royalnet5253/royalnettingsolutions.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup rprvxmrms rprvxmrms
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup rprvxmrms rprvxmrms
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid rprvxmrms rprvxmrms
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID rprvxmrms rprvxmrms
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser rprvxmrms
+    PassengerGroup rprvxmrms
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/rprvxmrms/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/storagesolutionsindia.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/rprvxmrms/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/5b700843389b2e87e449206856ae63fdb610f5ac.sock|fcgi://storagesolutionsindia.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/rprvxmrms/storagesolutionsindia.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup sarafashion786 sarafashion786
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup sarafashion786 sarafashion786
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid sarafashion786 sarafashion786
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID sarafashion786 sarafashion786
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser sarafashion786
+    PassengerGroup sarafashion786
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/sarafashion786/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/sarafashionboutique.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/sarafashion786/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/71d41ca4f53b88fef052ea88411936bc092759c4.sock|fcgi://sarafashionboutique.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/sarafashion786/sarafashionboutique.in/*.conf"
+
+</VirtualHost>
+
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup shafatools786 shafatools786
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup shafatools786 shafatools786
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid shafatools786 shafatools786
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID shafatools786 shafatools786
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser shafatools786
+    PassengerGroup shafatools786
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/shafatools786/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/shafatools.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/shafatools786/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/5581b42386d61d3660af69d3140bc71746d21f06.sock|fcgi://shafatools.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/shafatools786/shafatools.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup subshree1979 subshree1979
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup subshree1979 subshree1979
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid subshree1979 subshree1979
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID subshree1979 subshree1979
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser subshree1979
+    PassengerGroup subshree1979
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/subshree1979/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/subshreeint.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/subshree1979/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/a9bb173db083850c9d7c2f479740f855a33ca211.sock|fcgi://subshreeint.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/subshree1979/subshreeint.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup trick007trading trick007trading
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup trick007trading trick007trading
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid trick007trading trick007trading
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID trick007trading trick007trading
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser trick007trading
+    PassengerGroup trick007trading
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/trick007trading/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/tricksntrading.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/trick007trading/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/a2630cd8ff0d9895e5704d1a7719613120dfa498.sock|fcgi://tricksntrading.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/trick007trading/tricksntrading.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup x6ydzfknn x6ydzfknn
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup x6ydzfknn x6ydzfknn
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid x6ydzfknn x6ydzfknn
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID x6ydzfknn x6ydzfknn
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser x6ydzfknn
+    PassengerGroup x6ydzfknn
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/x6ydzfknn/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/avddrives.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/x6ydzfknn/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php82/root/usr/var/run/php-fpm/e5f8d4613f0c543046480286bacba1c70a159045.sock|fcgi://avddrives.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/x6ydzfknn/avddrives.in/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup zapmarine007 zapmarine007
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup zapmarine007 zapmarine007
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid zapmarine007 zapmarine007
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID zapmarine007 zapmarine007
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser zapmarine007
+    PassengerGroup zapmarine007
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/zapmarine007/public_html/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/zapmarine.ca/combined
+
+    SSLUseStapling off
+    <Directory "/home/zapmarine007/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/f32295213c525649835d9ada9486f48c11f27c39.sock|fcgi://zapmarine.ca
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/zapmarine007/zapmarine.ca/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup dewvaywnvx dewvaywnvx
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup dewvaywnvx dewvaywnvx
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid dewvaywnvx dewvaywnvx
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID dewvaywnvx dewvaywnvx
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser dewvaywnvx
+    PassengerGroup dewvaywnvx
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/dewvaywnvx/public_html/demo/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/demo.speedrns.com/combined
+
+    SSLUseStapling off
+    <Directory "/home/dewvaywnvx/public_html/demo/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/61336a0de08f711ce18a6a59fa3a0878ad105b7c.sock|fcgi://demo.speedrns.com
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/dewvaywnvx/demo.speedrns.com/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup izmuaynliy izmuaynliy
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup izmuaynliy izmuaynliy
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid izmuaynliy izmuaynliy
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID izmuaynliy izmuaynliy
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser izmuaynliy
+    PassengerGroup izmuaynliy
+  </IfModule>
+
+  <IfModule alias_module>
+    ScriptAlias /cgi-bin/ /home/izmuaynliy/public_html/sms.rajinfosys.net/cgi-bin/
+  </IfModule>
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/sms.rajinfosys.net/combined
+
+    SSLUseStapling off
+    <Directory "/home/izmuaynliy/public_html/sms.rajinfosys.net/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/3a4503bb09a5873ffea1b2dca6e99f4c7faa3405.sock|fcgi://sms.rajinfosys.net
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/izmuaynliy/sms.rajinfosys.net/*.conf"
+
+</VirtualHost>
+# END: HTTPS vhosts list
+
+##################################################
+##################################################
+#
+# Define the main cPanel & WHM proxy subdomains
+#
+##################################################
+##################################################
+
+
+
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup ambanet6589 ambanet6589
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup ambanet6589 ambanet6589
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid ambanet6589 ambanet6589
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID ambanet6589 ambanet6589
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser ambanet6589
+    PassengerGroup ambanet6589
+  </IfModule>
+
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/ambaenterprises.net/combined
+
+    SSLUseStapling off
+    <Directory "/home/ambanet6589/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/ambanet6589/ambaenterprises.net/*.conf"
+
+</VirtualHost>
+
+  <IfModule mod_suphp.c>
+    suPHP_UserGroup seatechvolvo980 seatechvolvo980
+  </IfModule>
+  <IfModule suexec_module>
+    <IfModule !mod_ruid2.c>
+      SuexecUserGroup seatechvolvo980 seatechvolvo980
+    </IfModule>
+  </IfModule>
+  <IfModule ruid2_module>
+    RMode config
+    RUidGid seatechvolvo980 seatechvolvo980
+  </IfModule>
+  <IfModule mpm_itk.c>
+    # For more information on MPM ITK, please read:
+    #   http://mpm-itk.sesse.net/
+    AssignUserID seatechvolvo980 seatechvolvo980
+  </IfModule>
+  <IfModule mod_passenger.c>
+    PassengerUser seatechvolvo980
+    PassengerGroup seatechvolvo980
+  </IfModule>
+
+  <IfModule ssl_module>
+    SSLEngine on
+    
+    SSLCertificateFile /var/cpanel/ssl/apache_tls/seatech.in/combined
+
+    SSLUseStapling off
+    <Directory "/home/seatechvolvo980/public_html/cgi-bin">
+      SSLOptions +StdEnvVars
+    </Directory>
+  </IfModule>
+        
+        
+            
+                
+                
+    <IfModule proxy_fcgi_module>
+        <FilesMatch \.(phtml|php[0-9]*)$>
+            SetHandler proxy:unix:/opt/cpanel/ea-php81/root/usr/var/run/php-fpm/545958a2c273f0723f60577bfe43931df11918e2.sock|fcgi://seatech.in
+        </FilesMatch>
+    </IfModule>
+
+
+
+
+  # To customize this VirtualHost use an include file at the following location
+  # Include "/etc/apache2/conf.d/userdata/ssl/2_4/seatechvolvo980/seatech.in/*.conf"
+
+</VirtualHost>
+Include "/etc/apache2/conf.d/includes/post_virtualhost_global.conf"
+
+# Major Version Specific
+Include "/etc/apache2/conf.d/includes/post_virtualhost_2.conf"
+
+##################################################
+##################################################
+#
+# Define the Domain Forwarding virtual hosts
+#
+##################################################
+##################################################
+
+# Domain forwarding is currently disabled.
+# You can set this by logging into WHM, and navigating to the 'DNS Functions' => 'Setup/Edit Domain Forwarding' interface.
+
+
+##################################################
+##################################################
+#
+# Default SSL Hostname Virtual Host
+#
+##################################################
+##################################################
+<VirtualHost 127.0.0.1:443 162.214.163.164:443 *:443>
+    ServerName server.rajinfosys.net
+    DocumentRoot /var/www/html
+
+    ServerAdmin root@server.rajinfosys.net
+    <IfModule suphp_module>
+        suPHP_UserGroup nobody nobody
+    </IfModule>
+    <Directory "/var/www/html">
+        AllowOverride All
+    </Directory>
+
+    
+    <IfModule ssl_module>
+        SSLEngine on
+        
+        SSLCertificateFile /var/cpanel/ssl/cpanel/cpanel.pem
+        SSLCertificateKeyFile /var/cpanel/ssl/cpanel/cpanel.pem
+        SSLCertificateChainFile /var/cpanel/ssl/cpanel/cpanel.pem
+        SSLUseStapling Off
+
+    </IfModule>
+
+    UseCanonicalName Off
+
+    <IfModule security2_module>
+        SecRuleEngine On
+    </IfModule>
+    <IfModule security3_module>
+        modsecurity_rules 'SecRuleEngine On'
+    </IfModule>
+</VirtualHost>
+
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#
+#   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#   DO NOT EDIT. AUTOMATICALLY GENERATED.  USE INCLUDE FILES IF YOU NEED TO MAKE A CHANGE
+#   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+
